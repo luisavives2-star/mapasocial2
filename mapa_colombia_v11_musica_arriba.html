@@ -1,0 +1,382 @@
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Georgia,serif;background:#e8d5a3;color:#2c1a0e;overflow-x:hidden}
+.hdr{background:linear-gradient(135deg,#1a0e04,#3d2410 50%,#1a0e04);border-bottom:4px double #8b6914;padding:13px 20px;text-align:center;position:relative}
+.hdr::before,.hdr::after{content:'✦ ✦ ✦';position:absolute;top:50%;transform:translateY(-50%);color:#d4a017;font-size:12px;letter-spacing:3px}
+.hdr::before{left:14px}.hdr::after{right:14px}
+.hdr h1{font-size:18px;color:#f5ecd7;letter-spacing:2px;text-transform:uppercase;font-style:italic}
+.hdr p{font-size:10px;color:#d4a017;letter-spacing:4px;margin-top:3px;text-transform:uppercase}
+.mapw{position:relative;height:calc(100vh - 76px);min-height:500px}
+#map{height:100%;width:100%}
+.tip{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(26,14,4,.93);color:#d4a017;font-size:11px;padding:5px 15px;border-radius:20px;border:1px solid #8b6914;letter-spacing:1px;z-index:1000;white-space:nowrap;pointer-events:none}
+.leg{position:absolute;bottom:20px;right:8px;background:rgba(245,236,215,.97);border:2px solid #8b6914;border-radius:3px;padding:9px 13px;z-index:1000;box-shadow:2px 2px 10px rgba(0,0,0,.35);min-width:192px}
+.leg h4{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#6b3c10;margin-bottom:7px;border-bottom:1px solid #c9a060;padding-bottom:3px}
+.li{display:flex;align-items:center;gap:7px;margin-bottom:5px;cursor:pointer;padding:2px 3px;border-radius:2px}
+.li:hover{background:rgba(139,105,20,.1)}
+.ld{width:12px;height:12px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);flex-shrink:0;border:2px solid rgba(255,255,255,.6)}
+.lt{font-size:10px;color:#2c1a0e;line-height:1.3}
+.ov{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(5,2,0,.88);z-index:9999;justify-content:center;align-items:flex-start;padding:12px;overflow-y:auto}
+.ov.on{display:flex}
+.mod{background:#f9f0dc;border:3px solid #8b6914;border-radius:3px;max-width:700px;width:100%;margin:auto;box-shadow:0 20px 60px rgba(0,0,0,.7),inset 0 0 0 1px #d4a017}
+.mhd{padding:16px 20px 12px;border-bottom:2px solid #8b6914;background:linear-gradient(to bottom,#1a0e04,#3d2410);position:relative}
+.myr{font-size:10px;letter-spacing:4px;color:#d4a017;text-transform:uppercase;margin-bottom:4px}
+.mtt{font-size:19px;color:#f9f0dc;font-style:italic;line-height:1.3}
+.mlc{font-size:11px;color:#c9a060;margin-top:4px;letter-spacing:1px}
+.xb{position:absolute;top:12px;right:14px;background:transparent;border:1px solid #8b6914;color:#d4a017;width:27px;height:27px;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;font-family:sans-serif}
+.xb:hover{background:#8b6914;color:#f9f0dc}
+
+/* MÚSICA — barra compacta justo debajo del header */
+.mbar{display:flex;align-items:center;gap:10px;background:#110a04;border-bottom:2px solid #8b6914;padding:9px 16px}
+.mpb{width:38px;height:38px;border-radius:50%;background:#8b1a1a;border:2px solid #d4a017;color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .2s;font-family:sans-serif}
+.mpb:hover{background:#b01a1a}
+.mbar-info{flex:1;min-width:0}
+.mbar-title{font-size:11px;color:#d4a017;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mbar-status{font-size:10px;color:#6b4c1a;margin-top:2px;font-style:italic}
+.mbar-ext{display:inline-flex;align-items:center;gap:4px;background:#c0392b;color:#fff;font-size:10px;padding:5px 10px;border-radius:3px;text-decoration:none;white-space:nowrap;flex-shrink:0;font-family:Georgia,serif}
+.mbar-ext:hover{background:#a93226}
+
+.mbd{padding:16px 20px}
+.st{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#6b3c10;border-bottom:1px solid #c9a060;padding-bottom:3px;margin:16px 0 8px}
+.st:first-child{margin-top:0}
+.mbd p{font-size:13px;line-height:1.8;color:#2c1a0e;text-align:justify;margin-bottom:8px}
+.mbd p:last-child{margin-bottom:0}
+.imgs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.ib{border:2px solid #8b6914;border-radius:3px;overflow:hidden;background:#1a0e04;display:flex;flex-direction:column}
+.iw{width:100%;height:135px;overflow:hidden;background:#2c1a0e;position:relative;display:flex;align-items:center;justify-content:center}
+.iw img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(30%) contrast(.92) brightness(.88);transition:filter .3s}
+.iw img:hover{filter:sepia(10%) contrast(1) brightness(.96)}
+.ifallback{display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;height:100%;background:#1a0e04}
+.ifallback span{font-size:28px}
+.ifallback p{font-size:10px;color:#8b6914;text-align:center;font-style:italic;line-height:1.4}
+.ic{font-size:10px;color:#c9a060;padding:4px 7px;background:#140a02;font-style:italic;line-height:1.3}
+.is{font-size:9px;color:#6b4c1a;padding:2px 7px 5px;background:#140a02;border-top:1px solid #221208}
+.vwrap{margin-top:7px;border:2px solid #8b6914;border-radius:3px;overflow:hidden}
+.vlbl{background:#1a0e04;color:#d4a017;font-size:11px;padding:6px 10px;display:flex;align-items:center;gap:6px;border-bottom:1px solid #3d2410}
+.vth{position:relative;cursor:pointer;background:#0d0805;height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.vth img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:sepia(30%) brightness(.75)}
+.vth-fg{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px}
+.vplay{width:62px;height:62px;background:rgba(192,57,43,.92);border-radius:50%;display:flex;align-items:center;justify-content:center;transition:transform .15s,background .15s}
+.vth:hover .vplay{background:rgba(220,50,30,.97);transform:scale(1.1)}
+.vplay::after{content:'';border-left:23px solid #fff;border-top:13px solid transparent;border-bottom:13px solid transparent;margin-left:5px}
+.vhtxt{color:#f5ecd7;font-size:11px;font-style:italic;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.vact{background:#1a0e04;padding:8px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vbyt{display:inline-flex;align-items:center;gap:5px;background:#c0392b;color:#fff;font-size:12px;padding:7px 14px;border-radius:3px;text-decoration:none;white-space:nowrap;font-family:Georgia,serif}
+.vbyt:hover{background:#a93226}
+.vnt{font-size:11px;color:#6b4c1a;font-style:italic}
+.atag{display:inline-block;background:#2c1a0e;color:#d4a017;font-size:11px;padding:3px 8px;border-radius:2px;margin:2px;border:1px solid #8b6914}
+.axb{background:#f0e4c8;border-left:4px solid #8b1a1a;padding:12px 14px;border-radius:0 3px 3px 0;margin-top:8px}
+.axb p{font-style:italic;color:#3d1a08;font-size:13px;line-height:1.8;margin-bottom:8px}
+.axb p:last-child{margin-bottom:0}
+.cb{display:inline-block;background:#8b1a1a;color:#f9f0dc;font-size:9px;padding:2px 7px;border-radius:10px;margin:2px;text-transform:uppercase;letter-spacing:.5px}
+.rb{background:#e8d9b8;border:1px dashed #8b6914;padding:12px 14px;border-radius:3px;margin-top:8px}
+.rb p{font-size:13px;color:#2c1a0e;line-height:1.8;font-style:italic;margin-bottom:8px}
+.rb p:last-child{margin-bottom:0}
+.dv{text-align:center;color:#8b6914;margin:14px 0 4px;font-size:13px;letter-spacing:8px}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:#f9f0dc}
+::-webkit-scrollbar-thumb{background:#8b6914;border-radius:3px}
+.leaflet-popup{display:none}
+</style>
+
+<div class="hdr">
+  <h1>Memoria Histórica de Colombia · 1920–1957</h1>
+  <p>Mapa Social Digital · Georreferenciación de Hechos Históricos</p>
+</div>
+<div class="mapw">
+  <div class="tip">✦ Haz clic sobre los pines para explorar cada hecho histórico ✦</div>
+  <div id="map"></div>
+  <div class="leg">
+    <h4>✦ Hechos históricos ✦</h4>
+    <div class="li" onclick="openM(0)"><div class="ld" style="background:#8b1a1a"></div><span class="lt">Masacre de las Bananeras<br><em style="color:#8b6914;font-size:9px">1928 · Ciénaga, Magdalena</em></span></div>
+    <div class="li" onclick="openM(1)"><div class="ld" style="background:#2d4a8b"></div><span class="lt">El Bogotazo · Gaitán<br><em style="color:#8b6914;font-size:9px">1948 · Bogotá</em></span></div>
+    <div class="li" onclick="openM(2)"><div class="ld" style="background:#6b4c1a"></div><span class="lt">La Violencia Bipartidista<br><em style="color:#8b6914;font-size:9px">1948–1958 · Llanos Orientales</em></span></div>
+    <div class="li" onclick="openM(3)"><div class="ld" style="background:#1a6b3c"></div><span class="lt">Toma del Poder · Rojas Pinilla<br><em style="color:#8b6914;font-size:9px">1953 · Bogotá / Casanare</em></span></div>
+    <div class="li" onclick="openM(4)"><div class="ld" style="background:#6b1a6b"></div><span class="lt">Plebiscito del Frente Nacional<br><em style="color:#8b6914;font-size:9px">1957 · Plaza de Bolívar</em></span></div>
+  </div>
+</div>
+
+<div class="ov" id="ov" onclick="closeOut(event)">
+  <div class="mod">
+    <!-- HEADER del modal -->
+    <div class="mhd">
+      <div class="myr" id="myr"></div>
+      <div class="mtt" id="mtt"></div>
+      <div class="mlc" id="mlc"></div>
+      <button class="xb" onclick="closeM()">✕</button>
+    </div>
+    <!-- BARRA DE MÚSICA — inmediatamente después del header, antes del contenido -->
+    <div class="mbar" id="mbar">
+      <button class="mpb" id="mpb_global" onclick="toggleMusGlobal()">▶</button>
+      <div class="mbar-info">
+        <div class="mbar-title" id="mbar_title">♫ Música de fondo — Presiona ▶ para escuchar mientras lees</div>
+        <div class="mbar-status" id="mbar_status">Dale play y desplázate por el contenido con la música de fondo</div>
+      </div>
+      <a class="mbar-ext" id="mbar_ytlink" href="#" target="_blank">♫ YouTube</a>
+    </div>
+    <!-- CUERPO del modal -->
+    <div class="mbd" id="mbd"></div>
+  </div>
+</div>
+
+<!-- Frame oculto para audio -->
+<div id="audioFrame" style="position:fixed;bottom:-500px;left:-500px;width:2px;height:2px;overflow:hidden;pointer-events:none;opacity:0"></div>
+
+<script>
+function gd(id){ return `https://lh3.googleusercontent.com/d/${id}`; }
+function yt_url(v){ return 'https://www.youtube.com/watch?v='+v; }
+function yt_thumb(v){ return 'https://i.ytimg.com/vi/'+v+'/mqdefault.jpg'; }
+
+const D=[
+{id:0,lat:11.00,lng:-74.26,col:'#8b1a1a',n:1,
+year:'6 de Diciembre de 1928',title:'Masacre de las Bananeras',loc:'📍 Ciénaga, Magdalena · Costa Caribe Colombiana',
+desc:`<p>La Masacre de las Bananeras constituye uno de los episodios más oscuros y reveladores de la historia colombiana del siglo XX. Ocurrió en la madrugada del 6 de diciembre de 1928 en la plaza de la estación del ferrocarril de Ciénaga (Magdalena), donde miles de trabajadores bananeros y sus familias aguardaban el arribo del gobernador del departamento para negociar las condiciones de la huelga que llevaban más de un mes sosteniendo contra la United Fruit Company. Los obreros reclamaban nueve puntos fundamentales: pago en efectivo en lugar de vales de comisariato, descanso dominical remunerado, jornada de ocho horas, indemnizaciones por accidentes de trabajo, eliminación del sistema de contratistas y mejores condiciones de salubridad e higiene.</p>
+<p>El Ejército colombiano, comandado por el general Carlos Cortés Vargas y actuando bajo las órdenes del presidente conservador Miguel Abadía Méndez —quien a su vez respondía a las presiones diplomáticas y económicas de la empresa estadounidense y del gobierno de Washington—, declaró ilegalmente a los huelguistas como "cuadrillas de malhechores" mediante el Decreto Legislativo N°1 del mismo año, abriendo con ello la puerta jurídica para el fusilamiento. A las 1:30 de la madrugada, tras leer el decreto ante una multitud de entre 1.500 y 3.000 personas, el general ordenó abrir fuego. Las ametralladoras instaladas en los tejados de los edificios circundantes dispararon indiscriminadamente sobre la muchedumbre.</p>
+<p>El número exacto de víctimas nunca fue establecido con certeza: el gobierno reconoció oficialmente apenas 47 muertos, pero testimonios de sobrevivientes, informes del cónsul estadounidense en Santa Marta y documentos diplomáticos desclasificados décadas después apuntan a cifras que oscilan entre varios cientos y más de mil muertos. Los cuerpos fueron trasladados en tren y arrojados al mar, borrando las huellas de la masacre. El hecho fue silenciado sistemáticamente por la prensa nacional. Décadas más tarde, Gabriel García Márquez, cuyo abuelo Nicolás Márquez fue testigo directo, inmortalizó la masacre en su novela <em>Cien años de soledad</em>, convirtiendo la ficción en el principal archivo de memoria colectiva del pueblo colombiano.</p>`,
+imgs:[
+  {url:gd('14A-haxSKtzmouTloGocDCqf2PaTB64Fj'),cap:'Zona bananera del Magdalena — trabajadores de la United Fruit Co., ca. 1928',src:'Fuente: Archivo personal · Google Drive'},
+  {url:gd('1MfUgXsoGw4pws5IqOUNlvaOlrvJcKnar'),cap:'Peones bananeros en las plantaciones del Magdalena — huelga de 1928',src:'Fuente: Archivo personal · Google Drive'}
+],
+vid:'-XhSuwmWOK0',vidLabel:'Testimonio vivo — Masacre de las Bananeras',
+mus:'DRPTegYFLks',musTitle:'♫ Canción: Masacre de las Bananeras',musDesc:'Música popular que narra el hecho histórico',
+actores:['Miguel Abadía Méndez (presidente)','General Carlos Cortés Vargas (ejecutor)','United Fruit Company (interés económico)','Nicolás Márquez (testigo, abuelo de García Márquez)','Trabajadores bananeros en huelga','Jorge Eliécer Gaitán (joven abogado denunciante)'],
+conceptos:['Dinámicas de poder: abuso','Memoria colectiva','Memorias hegemónicas y excluyentes'],
+psico:`<p>La Masacre de las Bananeras es un caso emblemático de <strong>dinámica de poder por abuso</strong>: el Estado colombiano no actuó como garante de derechos, sino como brazo coercitivo del capital extranjero, poniendo su aparato militar al servicio de una corporación transnacional para aplastar la organización de los trabajadores. Esta forma de abuso del poder —visible en la complicidad entre gobierno, ejército y empresa— reproduce lo que Ignacio Martín-Baró denominó "violencia institucional estructural": aquella que no requiere ser nombrada como tal porque ha sido normalizada y codificada en la ley.</p>
+<p>Desde la perspectiva de la <strong>memoria colectiva</strong>, la masacre inauguró un doble proceso contradictorio: por un lado, el olvido forzado impuesto por el Estado mediante la censura de prensa, la manipulación de cifras y la destrucción de evidencias; por otro, la persistencia subterránea del recuerdo en las comunidades obreras del Caribe colombiano, transmitido oralmente de generación en generación. Esta tensión entre memoria hegemónica —la versión oficial que minimizó el crimen— y memoria contrahegemónica —la de los sobrevivientes y sus descendientes— configura lo que Elizabeth Jelin llama "las luchas por la memoria". La <strong>memoria hegemónica excluyente</strong> operó borrando la dimensión política de la huelga y reencuadrando a los trabajadores como agitadores comunistas, lo que legitimó retroactivamente la represión.</p>
+<p>El <strong>fatalismo</strong> que se instaló en las comunidades bananeras como consecuencia del terror estatal no fue una disposición cultural preexistente, sino una respuesta adaptativa al miedo: una psicología de la resignación producida deliberadamente por el poder para impedir nuevas organizaciones. Sin embargo, la <strong>resistencia</strong> no desapareció: sobrevivió en la memoria oral, en la cultura popular costeña y, décadas después, en la literatura de García Márquez como acto de <strong>transformación</strong> simbólica del dolor colectivo en denuncia universal.</p>`,
+ref:`<p>Desde la psicología social crítica, la Masacre de las Bananeras encarna con claridad meridiana la triada conceptual <em>verdad, poder y resistencia</em>. La <strong>verdad</strong> de lo ocurrido fue sistemáticamente suprimida: el poder militar y económico destruyó evidencias, censuró a la prensa, falsificó cifras y encuadró judicialmente a los propios trabajadores como criminales. El Estado produjo así una "verdad oficial" que durante décadas funcionó como dispositivo de impunidad. Siguiendo a Michel Foucault, el poder no solo reprime sino que produce verdad, y en este caso produjo una verdad que justificaba el crimen y criminalizaba a las víctimas.</p>
+<p>El <strong>poder</strong> actuó en múltiples niveles simultáneos: el poder económico de la United Fruit Company que presionó al gobierno; el poder político del Estado que declaró la ley marcial; el poder militar que ejecutó la masacre; y el poder simbólico de la prensa que silenció los hechos. Esta articulación de poderes revela cómo la violencia extrema no es un error del sistema sino una expresión de su funcionamiento, particularmente cuando los intereses del capital transnacional se ven amenazados por la organización popular.</p>
+<p>La <strong>resistencia</strong>, sin embargo, demostró ser más duradera que el crimen. La transmisión oral del recuerdo, la construcción de una identidad obrera colectiva en la costa Caribe y, finalmente, la obra de García Márquez son formas de resistencia epistémica que desafiaron el olvido oficial. La psicología social comunitaria nos recuerda que los pueblos que logran elaborar colectivamente sus traumas históricos desarrollan mayor capacidad de agencia política. El legado de las Bananeras sigue siendo una deuda de verdad y reparación que el Estado colombiano aún no ha saldado plenamente.</p>`
+},
+{id:1,lat:4.66,lng:-74.13,col:'#2d4a8b',n:2,
+year:'9 de Abril de 1948',title:'Asesinato de Gaitán y El Bogotazo',loc:'📍 Carrera 7ma, Centro Histórico de Bogotá',
+desc:`<p>El 9 de abril de 1948, a la 1:05 de la tarde, Jorge Eliécer Gaitán —abogado de origen popular, líder del ala izquierda del Partido Liberal y el político colombiano con mayor proyección presidencial de su época— fue asesinado de tres disparos en la acera de la carrera séptima con avenida Jiménez de Bogotá, a pocos metros de su oficina. El presunto asesino, Juan Roa Sierra, fue linchado de inmediato por la multitud antes de que pudiera declarar, llevándose consigo el secreto de los posibles autores intelectuales del crimen, que hasta hoy permanece sin resolver oficialmente.</p>
+<p>La noticia se extendió por Bogotá como incendio. En cuestión de minutos, decenas de miles de personas salieron a las calles en un estallido de rabia colectiva sin precedentes en la historia urbana del país. Tranvías fueron volcados y quemados, el Palacio de Justicia, ministerios e iglesias fueron asaltados y destruidos, almacenes saqueados. El fuego consumió cuadras enteras del centro histórico. La violencia se propagó a otras ciudades: Cali, Barranquilla, Ibagué, Manizales. El saldo fue devastador: entre 2.000 y 5.000 muertos solo en Bogotá, miles de heridos, y daños materiales equivalentes a años de presupuesto nacional. Bogotá quedó en ruinas.</p>
+<p>En ese momento se celebraba en la capital la IX Conferencia Panamericana, que dio origen a la Organización de Estados Americanos (OEA). Entre los delegados extranjeros presentes estaba el joven Fidel Castro, entonces estudiante universitario, quien recorrió las calles en llamas aquella tarde y conservó el recuerdo para siempre. El asesinato de Gaitán y el Bogotazo no solo marcaron el inicio oficial del período conocido como La Violencia bipartidista, sino que sellaron el destino político de toda una generación y redefinieron profundamente el imaginario nacional colombiano sobre el poder, la exclusión y la muerte.</p>`,
+imgs:[
+  {url:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSPRZw9SMblXIxizIzyrNqkVdb4argIIUR1cg&s',cap:'Jorge Eliécer Gaitán (1903–1948) · Líder del liberalismo colombiano',src:'Fuente: Archivo histórico fotográfico · Colombia'},
+  {url:'https://radionacional-v3.s3.amazonaws.com/s3fs-public/inline-images/Colp_HF60393.jpg',cap:'Escenas de El Bogotazo en el centro de Bogotá · 9 de abril de 1948',src:'Fuente: Radio Nacional de Colombia · radionacional.co'}
+],
+vid:'WxX5FrS_7qQ',vidLabel:'Documental — El Bogotazo y el asesinato de Gaitán',
+mus:'DTfQ6WufOok',musTitle:'♫ Canción: El Bogotazo / Gaitán',musDesc:'Música popular en memoria del caudillo del pueblo',
+actores:['Jorge Eliécer Gaitán (víctima, líder popular)','Juan Roa Sierra (presunto asesino, linchado)','Mariano Ospina Pérez (presidente)','Fidel Castro (testigo — delegado estudiantil)','Multitudes bogotanas (protagonistas)','Policía y Ejército (represión)'],
+conceptos:['Memoria colectiva y trauma social','Fatalismo y resistencia','Dinámicas de poder: abuso y vacío de poder'],
+psico:`<p>El Bogotazo constituye un caso paradigmático en la psicología social de las masas y el trauma colectivo. La muerte de Gaitán no fue vivida por el pueblo colombiano como el asesinato de un político más: fue experimentada como la destrucción de un símbolo de identificación colectiva en el que amplios sectores populares habían depositado la esperanza de transformación social. Gaitán no solo representaba un programa político; encarnaba psicológicamente la posibilidad de que "el pueblo" pudiera acceder a la dirección del Estado. Su muerte fue, en términos de psicología social, la ruptura violenta de un lazo de identidad colectiva.</p>
+<p>La reacción popular inmediata puede leerse desde Martín-Baró como un <strong>duelo colectivo desbordado</strong>: la expresión de una acumulación histórica de agravios, exclusiones y humillaciones que encontró en ese momento una grieta de legitimidad para expresarse. Las masas no destruyeron aleatoriamente; atacaron símbolos específicos del poder: iglesias asociadas al conservatismo, tranvías como símbolo de una modernidad que no era para ellos, edificios gubernamentales. Esto revela una racionalidad política implícita en lo que a primera vista parecía pura irracionalidad. Las <strong>memorias hegemónicas absorbentes</strong> operaron borrando la dimensión de clase del Bogotazo y reduciéndolo a una "tragedia nacional" sin sujeto político claro, lo que permitió neutralizar su potencial transformador.</p>
+<p>El <strong>fatalismo</strong> que se instaló en vastos sectores populares tras el fracaso del levantamiento espontáneo fue funcional al poder: si el pueblo más unido y enfurecido no pudo cambiar nada, ¿qué esperanza quedaba? Sin embargo, la <strong>resistencia</strong> no desapareció: la memoria de Gaitán alimentó décadas de movimientos sociales y su figura se convirtió en referente de identidad para generaciones de colombianos excluidos, demostrando que aunque el poder logre reprimir una insurrección, no puede destruir la conciencia histórica que esa insurrección genera.</p>`,
+ref:`<p>El 9 de abril de 1948 es, en la historia de Colombia, el momento en que la triada <em>verdad, poder y resistencia</em> se expresa con mayor densidad dramática. La <strong>verdad</strong> sobre el asesinato de Gaitán fue deliberadamente obturada: el poder político y judicial nunca investigó seriamente los posibles autores intelectuales, y el linchamiento inmediato del presunto asesino —que pudo haber sido organizado precisamente para impedir su testimonio— clausuró la posibilidad de establecer responsabilidades. La impunidad fue la primera respuesta del poder a la demanda de verdad del pueblo.</p>
+<p>El <strong>poder</strong> actuó en el Bogotazo de forma reveladora: el gobierno de Ospina Pérez no renunció, como lo exigía la muchedumbre, sino que negoció con los líderes liberales moderados la recomposición del orden, recuperando el control del Estado en pocas horas. La resistencia popular espontánea fue absorbida y reconducida por las élites de ambos partidos, quienes la reencuadraron como un problema de "orden público". Este mecanismo de absorción de la resistencia por parte del poder es uno de los más eficaces de los sistemas de dominación: permite al poder demostrar resiliencia precisamente en el momento de mayor vulnerabilidad.</p>
+<p>La <strong>resistencia</strong> que emergió del Bogotazo fue compleja y contradictoria. En el corto plazo fracasó: no hubo transformación del poder político. Pero en el largo plazo germinó en múltiples formas: la memoria de Gaitán alimentó décadas de movimientos sociales, sindicales y populares. La psicología social crítica, siguiendo a Paulo Freire, reconoce en esto el valor político de la memoria de los vencidos: el 9 de abril sigue siendo, más de setenta años después, una herida abierta en la memoria colectiva colombiana que aguarda elaboración y reparación.</p>`
+},
+{id:2,lat:4.14,lng:-73.64,col:'#6b4c1a',n:3,
+year:'1948 – 1958',title:'La Violencia Bipartidista',loc:'📍 Llanos Orientales · Villavicencio, Meta',
+desc:`<p>El período conocido en Colombia como "La Violencia" fue un conflicto armado interno de carácter bipartidista que se extendió entre 1948 y 1958, aunque sus raíces y consecuencias atravesaron décadas adicionales. Con un saldo estimado de entre 200.000 y 300.000 muertos —la mayoría campesinos pobres— y más de dos millones de desplazados internos, La Violencia constituye uno de los conflictos civiles más letales del hemisferio occidental en el siglo XX y el más cruento de la historia colombiana hasta ese momento.</p>
+<p>El conflicto tuvo múltiples expresiones regionales, pero los Llanos Orientales —departamentos de Meta, Casanare y Arauca— se convirtieron en uno de sus epicentros más significativos. Líderes guerrilleros liberales como Guadalupe Salcedo Unda construyeron en las sabanas llaneras ejércitos irregulares de miles de combatientes, organizados con una disciplina y una capacidad táctica que sorprendió al Ejército regular. Los llaneros desarrollaron formas propias de guerra de guerrillas adaptadas a la geografía abierta de los Llanos, y sus hazañas fueron cantadas en coplas y poemas que circularon de vereda en vereda.</p>
+<p>Las modalidades de violencia que caracterizaron este período fueron de una crueldad extraordinaria: el "corte de franela" (degüello), el "corte de corbata", las masacres de familias enteras en sus parcelas, la quema de viviendas, el desplazamiento forzado y el robo masivo de tierras. Los grupos paramilitares conservadores —llamados "pájaros" o "chulavitas"— actuaron con la tolerancia o complicidad directa de las autoridades. Mientras tanto, las élites de ambos partidos instrumentalizaron a sus bases populares para una guerra que servía principalmente a sus disputas por el control del aparato estatal y los recursos económicos, demostrando que la violencia política y la violencia económica son, en el fondo, dos caras de la misma moneda.</p>`,
+imgs:[
+  {url:gd('11qjPusafFmyY7kqyX5wr9ZzIPpjtxfHY'),cap:'La Violencia bipartidista en Colombia · Llanos Orientales · 1948–1958',src:'Fuente: Archivo personal · Google Drive'},
+  {url:gd('14p4E0_G3l2L2ra1-sZiZAvNjgLrCVuoa'),cap:'Víctimas y desplazados por La Violencia en los Llanos Orientales',src:'Fuente: Archivo personal · Google Drive'}
+],
+vid:'-xcEAZFZ4tA',vidLabel:'Documental — La Violencia Bipartidista en Colombia',
+mus:'j7vqMYQCHow',musTitle:'♫ Música: Llanos Orientales / La Violencia',musDesc:'Música llanera como expresión de identidad y resistencia',
+actores:['Guadalupe Salcedo (guerrillero liberal llanero)','Laureano Gómez (presidente conservador 1950–53)','Mariano Ospina Pérez (expresidente)','Iglesia Católica (aliada del conservatismo)','Campesinos liberales y conservadores (víctimas)','Pájaros y chulavitas (paramilitares conservadores)'],
+conceptos:['Fatalismo y resistencia','Memorias excluyentes','Transformaciones sociales forzadas','Dinámicas de poder: abuso y carencia'],
+psico:`<p>La Violencia bipartidista ilustra con crudeza cómo el <strong>fatalismo</strong> —esa disposición aprendida a asumir el sufrimiento como inevitable y natural— puede coexistir paradójicamente con formas muy activas y creativas de <strong>resistencia</strong>. Los campesinos llaneros que se organizaron bajo el mando de Guadalupe Salcedo no eran sujetos resignados: eran comunidades que habían desarrollado una identidad colectiva arraigada en la cultura llanera —el joropo, el trabajo con el ganado, la libertad de la sabana— y que defendían esa identidad con las armas cuando el Estado intentó destruirla.</p>
+<p>Las <strong>memorias excluyentes</strong> produjeron durante este período un fenómeno psicosocial de enorme gravedad: la ruptura de la solidaridad comunitaria a lo largo de líneas partidistas artificiales. Campesinos vecinos de toda la vida se convirtieron en enemigos mortales no por diferencias reales de intereses, sino porque las élites bipartidistas habían logrado construir identidades políticas tan totalizantes que eclipsaban cualquier otra pertenencia. Este proceso de fragmentación de la solidaridad popular mediante la exacerbación de identidades sectarias es uno de los mecanismos más eficaces del <strong>abuso de poder y carencia</strong>: divide a los dominados e impide su unidad mientras los dominadores se benefician.</p>
+<p>Las <strong>transformaciones sociales forzadas</strong> que produjo La Violencia fueron profundas y duraderas: el desplazamiento masivo de poblaciones campesinas hacia las ciudades aceleró dramáticamente la urbanización de Colombia, creando cinturones de miseria en las periferias urbanas y destruyendo las economías campesinas tradicionales. Esta transformación no fue un efecto colateral sino en parte deliberada, pues favoreció la concentración de tierras. La psicología social comunitaria, siguiendo a Martín-Baró, reconoce en la resistencia cultural de los llaneros —sus coplas, su música, su memoria oral— los gérmenes de lo que él llamó "la fuerza histórica de los pobres".</p>`,
+ref:`<p>La Violencia bipartidista colombiana ofrece una de las ilustraciones más nítidas de cómo <strong>verdad, poder y resistencia</strong> operan en condiciones de violencia política sostenida. La <strong>verdad</strong> de La Violencia fue, durante décadas, una verdad negada o distorsionada. El relato hegemónico que se impuso habló de un "odio ancestral" entre liberales y conservadores, como si la violencia fuera el resultado de pasiones irracionales del pueblo colombiano y no de las decisiones deliberadas de las élites. Este encuadre narrativo sirvió para ocultar la dimensión de clase del conflicto: los muertos eran pobres de ambos partidos; quienes se beneficiaron del despojo de tierras eran ricos de ambos partidos.</p>
+<p>El <strong>poder</strong> actuó en La Violencia de manera multidimensional y sofisticada: el poder coercitivo del Estado y sus aliados paramilitares produjo la violencia directa; el poder simbólico de la Iglesia Católica bendijo la violencia conservadora presentándola como una cruzada; y el poder económico de los terratenientes aprovechó el terror para expandir sus propiedades. Esta articulación revela lo que Bourdieu llamaría un "campo de dominación" donde la violencia física, la violencia simbólica y la violencia económica se refuerzan mutuamente.</p>
+<p>La <strong>resistencia</strong> de los llaneros y los campesinos desplazados no fue solo armada: fue también cultural. La música llanera, los corridos y las décimas que narraban las hazañas de Guadalupe Salcedo constituyen formas de resistencia epistémica que preservaron la memoria de los vencidos frente a la historia oficial. La gran pregunta que deja La Violencia es por qué Colombia no logró transformar esa resistencia en un proceso de cambio social estructural, pregunta cuya respuesta se encuentra en el siguiente episodio de su historia: el Frente Nacional.</p>`
+},
+{id:3,lat:4.57,lng:-74.09,col:'#1a6b3c',n:4,
+year:'13 de Junio de 1953',title:'Toma del Poder de Rojas Pinilla',loc:'📍 Palacio de Nariño, Bogotá / Tauramena, Casanare',
+desc:`<p>El 13 de junio de 1953, en uno de los pocos golpes de Estado incruentos de la historia latinoamericana, el general Gustavo Rojas Pinilla derrocó al presidente conservador Laureano Gómez con el respaldo de amplios sectores del Ejército, de facciones del Partido Liberal y del propio Partido Conservador que se había escindido. El golpe fue recibido con genuina euforia popular en Bogotá y en muchas ciudades del país: la gente salió a las calles a celebrar, convencida de que la pesadilla de La Violencia había terminado.</p>
+<p>Rojas Pinilla se presentó como el "general del pueblo" y el "pacificador de Colombia". Sus primeras medidas parecían confirmar esas esperanzas: decretó una amnistía general para los guerrilleros liberales y promovió activamente la entrega de armas. El episodio más significativo ocurrió en los Llanos Orientales, donde el legendario guerrillero Guadalupe Salcedo Unda encabezó la desmovilización de miles de combatientes en ceremonias colectivas de entrega de armas en municipios como Tauramena (Casanare). Fue un momento de enorme carga simbólica: antiguos guerrilleros y soldados se abrazaban en nombre de la paz.</p>
+<p>Sin embargo, la promesa del régimen se fue deteriorando progresivamente. Rojas Pinilla clausuró el diario El Tiempo, censuró la prensa, reprimió las huelgas sindicales y estudiantiles —la masacre de estudiantes del 8 y 9 de junio de 1954 fue particularmente brutal—, y construyó un culto a la personalidad de corte populista. El propio Guadalupe Salcedo fue asesinado misteriosamente en 1957, víctima del Estado en el que había confiado. En mayo de ese año, ante la presión conjunta de las élites bipartidistas, los gremios económicos, la Iglesia y el movimiento popular, Rojas Pinilla renunció y entregó el poder a una Junta Militar que preparó la transición al Frente Nacional.</p>`,
+imgs:[
+  {url:gd('16V5IaenvMnnUvpmVturnir0ypxdEp5wk'),cap:'General Gustavo Rojas Pinilla · Presidente de Colombia 1953–1957',src:'Fuente: Archivo personal · Google Drive'},
+  {url:gd('1JKTvl7i-18BOZUr4FpfYW7-HOIFq8CYD'),cap:'Registro documental del gobierno de Rojas Pinilla · Archivo histórico',src:'Fuente: Archivo personal · Google Drive'}
+],
+vid:'hU4nIWvQCCY',vidLabel:'Documental — El gobierno de Rojas Pinilla',
+mus:'nDm13IvtK8E',musTitle:'♫ Música: Época de Rojas Pinilla (1953–1957)',musDesc:'Canciones populares del período del gobierno militar',
+actores:['Gustavo Rojas Pinilla (general, luego presidente)','Guadalupe Salcedo (guerrillero que negoció la paz, asesinado 1957)','Laureano Gómez (presidente depuesto)','Ejército Nacional (actor central del golpe)','Junta Militar (sucesora en 1957)','Movimiento estudiantil (oposición represada)'],
+conceptos:['Dinámicas de poder: transición y abuso','Memoria colectiva ambivalente','Fatalismo y resistencia truncada'],
+psico:`<p>El caso de Rojas Pinilla constituye un ejemplo fascinante y trágico de la <strong>ambivalencia del poder en los procesos de transición</strong>. El golpe de Estado del 13 de junio de 1953 fue recibido por amplios sectores de la población colombiana como una liberación genuina: para que una dictadura militar sea celebrada como salvación, el nivel de sufrimiento previo debe haber sido tan extremo que cualquier alternativa parece deseable. El <strong>fatalismo</strong> producido por años de La Violencia había erosionado profundamente la capacidad de imaginar soluciones que no vinieran desde arriba, desde el poder.</p>
+<p>La entrega de armas liderada por Guadalupe Salcedo en los Llanos Orientales fue un acto de enorme significado psicosocial: representó la disposición de miles de hombres que habían resistido con las armas durante años a apostar por la paz ofrecida por el nuevo régimen. Esta apuesta fue, en el lenguaje de la psicología comunitaria, un acto de <strong>confianza colectiva</strong>. La traición posterior de ese acto de confianza —ilustrada dramáticamente en el asesinato de Salcedo en 1957— no fue solo un crimen político; fue la destrucción de un vínculo de fe colectiva que dejó secuelas profundas en la psicología política de las comunidades llaneras y campesinas colombianas, constituyendo una <strong>resistencia truncada</strong>.</p>
+<p>El régimen de Rojas Pinilla también ilustra el concepto de <strong>memoria colectiva ambivalente</strong>: hasta hoy, su gobierno divide a los colombianos. Para sectores populares, Rojas sigue siendo el "general del pueblo" que intentó algo diferente. Para las élites y los sectores medios ilustrados, fue un dictador que censuró la prensa y reprimió a los estudiantes. Esta ambivalencia refleja experiencias objetivamente distintas de un mismo régimen según la posición social del observador, lo que demuestra que la memoria colectiva no es monolítica sino profundamente atravesada por las relaciones de poder y la posición de clase.</p>`,
+ref:`<p>El gobierno de Rojas Pinilla y su caída permiten reflexionar sobre la triada <em>verdad, poder y resistencia</em> en el contexto de los autoritarismos populistas latinoamericanos. La <strong>verdad</strong> del régimen fue construida mediante una maquinaria propagandística sin precedentes en Colombia: la televisión, inaugurada precisamente en 1954 durante su gobierno, fue desde el principio un instrumento de legitimación del poder. Las imágenes del general visitando barrios pobres e inaugurando obras públicas constituyeron una "verdad visual" que competía directamente con la verdad de las masacres estudiantiles y la censura de prensa. Este uso del poder mediático para producir verdad oficialista es uno de los rasgos más modernos y perturbadores del régimen.</p>
+<p>El <strong>poder</strong> de Rojas Pinilla fue particularmente revelador en su momento de crisis: cuando las élites bipartidistas, los gremios económicos y la Iglesia le retiraron su apoyo en 1957, el régimen colapsó en días, demostrando que su poder real no descansaba en el apoyo popular —que era genuino pero desorganizado— sino en los mismos sectores oligárquicos que lo habían promovido inicialmente y que ahora lo desechaban cuando ya no les era útil. Esta lección sobre la naturaleza del poder en las democracias formales —que el poder real radica en quien controla los recursos económicos y simbólicos— es de una vigencia impresionante.</p>
+<p>La <strong>resistencia</strong> que se articuló contra Rojas Pinilla fue protagonizada principalmente por estudiantes universitarios, periodistas y sectores de la clase media ilustrada, lo que revela tanto su fuerza como sus límites: fue una resistencia que defendía libertades civiles y derechos políticos, pero que no cuestionó las estructuras económicas que producían la desigualdad. La psicología social crítica señala que toda resistencia tiene un horizonte político determinado por quiénes la protagonizan. La resistencia antirojaspinillista de 1957 fue efectiva para tumbar una dictadura, pero insuficiente para construir una democracia sustantiva, como lo demostraría el Frente Nacional.</p>`
+},
+{id:4,lat:4.60,lng:-74.02,col:'#6b1a6b',n:5,
+year:'1 de Diciembre de 1957',title:'Plebiscito del Frente Nacional',loc:'📍 Plaza de Bolívar, Bogotá',
+desc:`<p>El 1 de diciembre de 1957, Colombia celebró un plebiscito nacional de enorme trascendencia histórica. Por primera vez en la historia del país, las mujeres colombianas pudieron ejercer el derecho al voto —una conquista que el movimiento sufragista colombiano había reclamado durante décadas y que finalmente fue reconocida por la Junta Militar que gobernaba el país. La participación fue masiva: más del 70% de los sufragantes aprobaron el Acuerdo de Benidorm, suscrito en España por los jefes de los partidos Liberal y Conservador, Alberto Lleras Camargo y Laureano Gómez.</p>
+<p>El acuerdo establecía el Frente Nacional: un pacto constitucional mediante el cual los dos partidos tradicionales se comprometían a alternarse en la presidencia de la República durante cuatro períodos consecutivos (1958–1974) y a repartir paritariamente todos los cargos del gabinete ministerial, las gobernaciones, las alcaldías y la burocracia estatal, independientemente de los resultados electorales. El acuerdo fue presentado como la solución definitiva a La Violencia bipartidista: si los dos partidos gobernaban juntos, las razones para matarse desaparecerían. La retórica de la reconciliación nacional impregnó el ambiente político del momento.</p>
+<p>Sin embargo, las consecuencias de largo plazo del Frente Nacional resultaron profundamente ambivalentes. Si bien logró reducir la violencia interpartidista en las ciudades y estabilizar temporalmente el sistema político, institucionalizó la exclusión de cualquier tercera fuerza política —sindicatos, movimientos campesinos, partidos de izquierda— del acceso al poder. Esta clausura del sistema político fue el caldo de cultivo en el que germinaron, durante los años 60, las principales guerrillas colombianas: las FARC (1964), el ELN (1964) y el EPL (1967), que plantearon por las armas la transformación social que el Frente Nacional impedía por las vías institucionales.</p>`,
+imgs:[
+  {url:gd('1z08JOtiCB9AjsqSE8b-PO3AT1WYYk9eV'),cap:'Plebiscito del 1 de diciembre de 1957 · Primera vez que votan las mujeres en Colombia',src:'Fuente: Archivo personal · Google Drive'},
+  {url:gd('1_7Urr234gZdiSacUv4Wk2DQH0QFmTMsj'),cap:'El Frente Nacional · Pacto bipartidista que marcó la política colombiana 1958–1974',src:'Fuente: Archivo personal · Google Drive'}
+],
+vid:'LNm5Uu0hp_o',vidLabel:'Documental — El Plebiscito y el Frente Nacional',
+mus:'F7QOE7vTHyA',musTitle:'♫ Música: Plebiscito 1957 / Frente Nacional',musDesc:'Ritmos del Caribe como expresión de esperanza popular',
+actores:['Alberto Lleras Camargo (primer presidente FN)','Laureano Gómez (conservador, negociador del Acuerdo de Benidorm)','Junta Militar (convocante del plebiscito)','Mujeres colombianas (votaron por primera vez)','Partidos Liberal y Conservador (arquitectos del pacto)','Ciudadanía excluida (sindicatos, campesinos, terceras fuerzas)'],
+conceptos:['Memorias hegemónicas absorbentes','Dinámicas de poder: exclusión institucionalizada','Transformaciones truncadas','Resistencia latente'],
+psico:`<p>El Frente Nacional y el plebiscito que lo ratificó constituyen un caso magistral de análisis desde las <strong>memorias hegemónicas absorbentes</strong>. El relato que las élites bipartidistas construyeron en torno al pacto fue de una eficacia narrativa extraordinaria: la "reconciliación nacional", el "fin de la violencia", el "retorno a la democracia". Este discurso absorbió y neutralizó las memorias de quienes habían sido las principales víctimas de La Violencia al incluirlos simbólicamente en una "nación reconciliada" que en la práctica seguía excluyéndolos del poder real. Esta operación de inclusión simbólica con exclusión real es característica de lo que Gramsci llamaría "hegemonía".</p>
+<p>La inclusión del voto femenino merece un análisis psicosocial específico. Fue un avance genuino y significativo, producto de décadas de lucha del movimiento de mujeres colombianas. Sin embargo, su reconocimiento en el contexto del Frente Nacional fue también una operación de poder: al otorgar el voto en un sistema que cerraba simultáneamente el espacio político a cualquier alternativa real, el pacto bipartidista amplió la base electoral de un sistema que excluía en los hechos la participación sustantiva. Esta paradoja ilustra cómo los avances en derechos formales pueden coexistir con la persistencia de las <strong>dinámicas de poder excluyentes</strong>.</p>
+<p>El Frente Nacional produjo además una forma específica de <strong>fatalismo político</strong> en la ciudadanía colombiana: si el sistema estaba diseñado para que el resultado fuera siempre el mismo, la participación política perdía sentido. Esta experiencia acumulada de impotencia política —que la psicología social denomina "indefensión aprendida"— contribuyó a la desmovilización de amplios sectores sociales y sentó las condiciones subjetivas para el surgimiento de la lucha armada. La <strong>resistencia latente</strong> que no encontró canales institucionales terminó expresándose en las guerrillas de los años 60.</p>`,
+ref:`<p>El plebiscito del Frente Nacional enfrenta al análisis psicosocial crítico con una de las paradojas más reveladoras del poder: la posibilidad de que un mecanismo democrático —el voto mayoritario— sea utilizado para institucionalizar la exclusión. La <strong>verdad</strong> del Frente Nacional, tal como fue construida por sus arquitectos, fue la de un pacto de paz y reconciliación nacional. Esta verdad ocultaba otra más incómoda: que el pacto fue negociado por las élites de los dos partidos sin participación alguna de los sectores populares que habían sido las principales víctimas de La Violencia, y que sus beneficios principales se concentraron en esas mismas élites.</p>
+<p>El <strong>poder</strong> en el Frente Nacional alcanzó una de sus expresiones más sofisticadas: la institucionalización de la exclusión como norma constitucional. Al elevar el bipartidismo a rango de ley fundamental, el pacto convirtió la marginación de las terceras fuerzas en un mandato jurídico, haciendo que cualquier intento de participación política alternativa fuera literalmente ilegal o inconstitucional. Este uso del derecho como instrumento de exclusión —lo que Roberto Gargarella llamaría "el constitucionalismo de los propietarios"— es una de las formas más duraderas y difíciles de combatir del poder, porque se presenta revestida de legalidad y neutralidad institucional.</p>
+<p>La <strong>resistencia</strong> que el Frente Nacional generó fue, paradójicamente, su más perdurable legado. Las guerrillas que nacieron en los años 60 —FARC, ELN, EPL— fueron hijas directas de la exclusión sistémica que el pacto bipartidista institucionalizó. La psicología social crítica, siguiendo a Ignacio Martín-Baró, nos recuerda que la salud mental colectiva de un pueblo no depende solo de la ausencia de violencia directa, sino de la existencia de condiciones reales de justicia, participación y dignidad. El Frente Nacional prometió paz pero no justicia, y esa incompletud es la matriz de buena parte de los conflictos colombianos posteriores que llegan hasta nuestros días.</p>`
+}
+];
+
+// Estado global de música
+let gMus={id:null, mid:null, fr:null, on:false};
+
+function toggleMusGlobal(){
+  const btn=document.getElementById('mpb_global');
+  const sta=document.getElementById('mbar_status');
+  const box=document.getElementById('audioFrame');
+  if(gMus.on){
+    if(gMus.fr){gMus.fr.src='';try{gMus.fr.remove();}catch(x){}}
+    gMus.on=false; gMus.fr=null;
+    btn.textContent='▶';
+    sta.textContent='Pausado — presiona ▶ para continuar';
+    return;
+  }
+  if(!gMus.mid) return;
+  const fr=document.createElement('iframe');
+  fr.src=`https://www.youtube-nocookie.com/embed/${gMus.mid}?autoplay=1&rel=0`;
+  fr.allow='autoplay; encrypted-media';
+  fr.setAttribute('allowfullscreen','');
+  fr.style.cssText='width:2px;height:2px;border:none;display:block;';
+  box.innerHTML=''; box.appendChild(fr);
+  gMus.fr=fr; gMus.on=true;
+  btn.textContent='⏸';
+  sta.textContent='♫ Reproduciendo en segundo plano mientras lees…';
+}
+
+function mkImgBlock(img){
+  return `<div class="ib">
+    <div class="iw">
+      <img src="${img.url}" alt="${img.cap}" referrerpolicy="no-referrer"
+        onload="this.style.display='block';this.nextElementSibling.style.display='none'"
+        onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+      <div class="ifallback"><span>🖼</span><p>Imagen no disponible.<br>Verifica que el archivo de Drive sea público.</p></div>
+    </div>
+    <div class="ic">${img.cap}</div>
+    <div class="is">${img.src}</div>
+  </div>`;
+}
+
+function openM(id){
+  const e=D.find(x=>x.id===id); if(!e)return;
+
+  // Detener música anterior si era de otro evento
+  if(gMus.on && gMus.id!==id){
+    if(gMus.fr){gMus.fr.src='';try{gMus.fr.remove();}catch(x){}}
+    gMus.on=false; gMus.fr=null;
+  }
+
+  // Actualizar estado global con la música de este evento
+  gMus.id=id; gMus.mid=e.mus;
+
+  // Actualizar header del modal
+  document.getElementById('myr').textContent='✦ '+e.year+' ✦';
+  document.getElementById('mtt').textContent=e.title;
+  document.getElementById('mlc').textContent=e.loc;
+
+  // Actualizar barra de música
+  document.getElementById('mbar_title').textContent=e.musTitle+' · '+e.musDesc;
+  document.getElementById('mbar_ytlink').href='https://www.youtube.com/watch?v='+e.mus;
+  const btn=document.getElementById('mpb_global');
+  if(gMus.on && gMus.id===id){
+    btn.textContent='⏸';
+    document.getElementById('mbar_status').textContent='♫ Reproduciendo en segundo plano mientras lees…';
+  } else {
+    btn.textContent='▶';
+    document.getElementById('mbar_status').textContent='Dale ▶ y desplázate por el contenido con la música de fondo';
+  }
+
+  // Construir cuerpo
+  let h='';
+  h+=`<div class="st">¿Qué ocurrió? — Descripción histórica</div>${e.desc}`;
+  h+=`<div class="st">Testimonio visual</div><div class="imgs">`;
+  e.imgs.forEach(img=>{ h+=mkImgBlock(img); });
+  h+=`</div>`;
+
+  const ytlink=yt_url(e.vid);
+  h+=`<div class="st">Documental — Video testimonial</div>
+  <div class="vwrap">
+    <div class="vlbl"><span style="color:#c0392b">▶</span> ${e.vidLabel}</div>
+    <div class="vth" onclick="window.open('${ytlink}','_blank')">
+      <img src="${yt_thumb(e.vid)}" alt="miniatura" onerror="this.style.opacity='0'">
+      <div class="vth-fg">
+        <div class="vplay"></div>
+        <div class="vhtxt">Haz clic para ver en YouTube</div>
+      </div>
+    </div>
+    <div class="vact">
+      <a class="vbyt" href="${ytlink}" target="_blank">▶ &nbsp;Ver documental en YouTube</a>
+      <span class="vnt">Abre en nueva pestaña</span>
+    </div>
+  </div>`;
+
+  h+=`<div class="st">Actores principales</div><div>`;
+  e.actores.forEach(a=>{h+=`<span class="atag">${a}</span>`;});
+  h+=`</div>`;
+  h+=`<div class="st">Interpretación psicosocial</div><div style="margin-bottom:6px">`;
+  e.conceptos.forEach(c=>{h+=`<span class="cb">${c}</span>`;});
+  h+=`</div><div class="axb">${e.psico}</div>`;
+  h+=`<div class="dv">✦ · ✦</div>
+  <div class="st">Verdad · Poder · Resistencia — Reflexión crítica desde la psicología social</div>
+  <div class="rb">${e.ref}</div>`;
+
+  document.getElementById('mbd').innerHTML=h;
+  document.getElementById('ov').classList.add('on');
+  document.body.style.overflow='hidden';
+}
+
+function closeM(){
+  document.getElementById('ov').classList.remove('on');
+  document.body.style.overflow='';
+  // Detener música al cerrar
+  if(gMus.fr){gMus.fr.src='';try{gMus.fr.remove();}catch(x){}}
+  gMus={id:null,mid:null,fr:null,on:false};
+  document.getElementById('mpb_global').textContent='▶';
+  document.getElementById('audioFrame').innerHTML='';
+}
+function closeOut(e){if(e.target===document.getElementById('ov'))closeM();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM();});
+
+// MAPA
+const map=L.map('map',{center:[5.5,-73.0],zoom:6,zoomControl:true,attributionControl:false});
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19}).addTo(map);
+map.getPanes().tilePane.style.filter='sepia(65%) saturate(55%) hue-rotate(8deg) brightness(80%) contrast(1.08)';
+L.control.attribution({position:'bottomleft',prefix:'🗺 Memoria Histórica · Colombia 1920–1957'}).addTo(map);
+
+function mkPin(col,n){
+  const s=`<svg xmlns="http://www.w3.org/2000/svg" width="34" height="44" viewBox="0 0 34 44">
+    <path d="M17 0C7.6 0 0 7.6 0 17c0 13 17 27 17 27s17-14 17-27C34 7.6 26.4 0 17 0z" fill="${col}" stroke="#f5ecd7" stroke-width="2.5"/>
+    <circle cx="17" cy="17" r="8.5" fill="rgba(255,255,255,.22)"/>
+    <text x="17" y="22" text-anchor="middle" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="white">${n}</text>
+    <circle cx="17" cy="9" r="2.5" fill="rgba(255,255,255,.45)"/>
+  </svg>`;
+  return L.divIcon({html:s,className:'',iconSize:[34,44],iconAnchor:[17,44]});
+}
+function lbl(lat,lng,txt){
+  L.marker([lat,lng],{icon:L.divIcon({html:`<div style="background:rgba(245,236,215,.92);border:1px solid #8b6914;padding:1px 5px;font-size:9px;color:#2c1a0e;font-family:Georgia,serif;border-radius:2px;white-space:nowrap;pointer-events:none">${txt}</div>`,className:'',iconAnchor:[0,0]})}).addTo(map);
+}
+L.marker([11.00,-74.26],{icon:mkPin('#8b1a1a',1)}).addTo(map).on('click',()=>openM(0));
+L.marker([4.66,-74.13],{icon:mkPin('#2d4a8b',2)}).addTo(map).on('click',()=>openM(1));
+L.marker([4.14,-73.64],{icon:mkPin('#6b4c1a',3)}).addTo(map).on('click',()=>openM(2));
+L.marker([4.57,-74.09],{icon:mkPin('#1a6b3c',4)}).addTo(map).on('click',()=>openM(3));
+L.marker([5.02,-72.74],{icon:mkPin('#1a6b3c','4b')}).addTo(map).on('click',()=>openM(3));
+L.marker([4.60,-74.02],{icon:mkPin('#6b1a6b',5)}).addTo(map).on('click',()=>openM(4));
+lbl(11.14,-74.21,'Ciénaga, Magdalena');
+lbl(4.71,-74.05,'Bogotá');
+lbl(3.98,-73.50,'Villavicencio');
+lbl(5.06,-72.57,'Tauramena, Casanare');
+</script>
